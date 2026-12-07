@@ -57,7 +57,12 @@ Sistem kapsamında:
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vts_db;Username=<KULLANICI>;Password=<PAROLA>"
    ```
 
-4. Uygulamayı derleyin ve çalıştırın:
+4. Veritabanı tablolarını oluşturun:
+   ```bash
+   dotnet ef database update
+   ```
+
+5. Uygulamayı derleyin ve çalıştırın:
    ```bash
    dotnet build
    dotnet run
@@ -65,9 +70,93 @@ Sistem kapsamında:
 
 ---
 
+## Veritabanı Modeli (ER Diyagramı)
+
+Uygulama, **Entity Framework Core (Code First)** ve **PostgreSQL** ile aşağıdaki ilişkisel veri modelini kullanır:
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ Pet : "sahiptir"
+    ApplicationUser ||--o| Veterinarian : "hesap_eslesmesi"
+    Clinic ||--o{ VetService : "sunar"
+    Clinic ||--o{ Veterinarian : "calistirir"
+    Veterinarian ||--o{ VeterinarianService : "verebilir"
+    VetService ||--o{ VeterinarianService : "atanir"
+    Veterinarian ||--o{ VeterinarianAvailability : "musaitlik"
+    Pet ||--o{ VaccinationRecord : "asi_gecmisi"
+    Veterinarian ||--o{ VaccinationRecord : "uygular"
+    Pet ||--o{ Appointment : "randevu_alir"
+    Veterinarian ||--o{ Appointment : "bakar"
+    VetService ||--o{ Appointment : "hizmet_turu"
+
+    Clinic {
+        int Id PK
+        string Name
+        string Address
+        string Phone
+        time OpeningTime
+        time ClosingTime
+        string WorkingDays
+    }
+    VetService {
+        int Id PK
+        int ClinicId FK
+        string Name
+        int DurationMinutes
+        decimal Price
+        bool IsActive
+    }
+    Veterinarian {
+        int Id PK
+        int ClinicId FK
+        string UserId FK
+        string FullName
+        string Specialty
+        bool IsActive
+    }
+    VeterinarianAvailability {
+        int Id PK
+        int VeterinarianId FK
+        int DayOfWeek
+        time StartTime
+        time EndTime
+        bool IsActive
+    }
+    Pet {
+        int Id PK
+        string OwnerId FK
+        string Name
+        string Species
+        string Breed
+        date BirthDate
+        decimal WeightKg
+        string PhotoUrl
+    }
+    VaccinationRecord {
+        int Id PK
+        int PetId FK
+        int VeterinarianId FK
+        string VaccineName
+        date AdministeredDate
+        date NextDueDate
+    }
+    Appointment {
+        int Id PK
+        int PetId FK
+        int VeterinarianId FK
+        int VetServiceId FK
+        date AppointmentDate
+        time StartTime
+        time EndTime
+        int DurationMinutes
+        decimal Price
+        int Status
+        string ExaminationNotes
+    }
+```
+
 ## Rapor Bölümleri (Geliştirme Sürecinde Doldurulacaktır)
 
-- **Veritabanı Modeli (ER Diyagramı):** Varlıklar ve migration'lar oluşturulduğunda eklenecektir.
 - **Ekran Görüntüleri:** Arayüz ve paneller tamamlandığında eklenecektir.
 - **REST API Uçları ve Örnek İstek/Cevaplar:** API modülü geliştirildiğinde eklenecektir.
 - **MCP Araçları ve İstemci Test Ekran Görüntüleri:** MCP sunucusu entegre edildiğinde eklenecektir.
