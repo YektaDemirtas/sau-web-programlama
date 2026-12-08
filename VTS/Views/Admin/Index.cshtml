@@ -1,0 +1,63 @@
+@model VTS.ViewModels.Admin.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Admin Paneli</h1>
+        <p class="text-muted mb-0">Klinik, hizmet, veteriner hekim ve randevu yönetimine genel bakış.</p>
+    </div>
+    <span class="badge text-bg-dark fs-6">Yönetici</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Klinik</div>
+                <div class="display-6 fw-semibold mt-1">@Model.ClinicCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Hizmet</div>
+                <div class="display-6 fw-semibold mt-1">@Model.ServiceCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Veteriner</div>
+                <div class="display-6 fw-semibold mt-1">@Model.VeterinarianCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Evcil Hayvan</div>
+                <div class="display-6 fw-semibold mt-1">@Model.PetCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Bekleyen Randevu</div>
+                <div class="display-6 fw-semibold mt-1">@Model.PendingAppointmentCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Kullanıcı</div>
+                <div class="display-6 fw-semibold mt-1">@Model.TotalUserCount</div>
+            </div>
+        </div>
+    </div>
+</div>

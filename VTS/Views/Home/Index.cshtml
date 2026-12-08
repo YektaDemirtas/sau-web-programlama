@@ -1,10 +1,60 @@
-﻿@{
+﻿@using VTS.Constants
+@{
     ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center py-5">
-    <h1 class="display-5 fw-semibold">Veteriner Takip Sistemi (VTS)</h1>
-    <p class="lead text-muted mt-3">
-        Veteriner Kliniği Randevu ve Hasta Takip Sistemi çalışma ortamı hazır.
-    </p>
+<div class="p-5 mb-4 bg-light rounded-3 border">
+    <div class="container-fluid py-2">
+        <h1 class="display-6 fw-semibold">Veteriner Takip Sistemi (VTS)</h1>
+        <p class="col-md-9 fs-5 text-muted mt-3">
+            Veteriner klinikleri, hekimler, evcil hayvan aşı geçmişi ve randevu süreçlerini tek yerden yönetin.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">Üye Ol</a>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-lg">Giriş Yap</a>
+            </div>
+        }
+        else if (User.IsInRole(AppRoles.Admin))
+        {
+            <div class="mt-4">
+                <a asp-controller="Admin" asp-action="Index" class="btn btn-dark">Admin Paneline Git</a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 card-title">Klinik ve Hekimler</h2>
+                <p class="card-text text-muted small">
+                    Çalışma saatleri, hizmet süreleri, ücretler ve uzman veteriner hekim müsaitlikleri.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 card-title">Evcil Hayvan ve Aşı Takibi</h2>
+                <p class="card-text text-muted small">
+                    Birden fazla evcil hayvan kaydı, geçmiş muayene notları ve yaklaşan aşı takvimi.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 card-title">Akıllı Randevu &amp; MCP</h2>
+                <p class="card-text text-muted small">
+                    Hizmet süresine göre çakışma kontrolü, onay mekanizması ve yapay zekâ asistanı entegrasyonu.
+                </p>
+            </div>
+        </div>
+    </div>
 </div>
