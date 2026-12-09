@@ -1,0 +1,67 @@
+@using VTS.Constants
+@model VTS.Models.VetService
+@{
+    ViewData["Title"] = Model.Name;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">@Model.Clinic?.Name</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (isAdmin)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Düzenle</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Klinik</dt>
+            <dd class="col-sm-9">
+                <a asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.ClinicId">
+                    @Model.Clinic?.Name
+                </a>
+            </dd>
+            <dt class="col-sm-3">Açıklama</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</dd>
+            <dt class="col-sm-3">Süre</dt>
+            <dd class="col-sm-9">@Model.DurationMinutes dakika</dd>
+            <dt class="col-sm-3">Ücret</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.Price.ToString("N2") ₺</dd>
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9">
+                <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                    @(Model.IsActive ? "Aktif" : "Pasif")
+                </span>
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<h2 class="h5 mb-2">Bu Hizmeti Veren Veteriner Hekimler</h2>
+@if (!Model.VeterinarianServices.Any())
+{
+    <div class="alert alert-light border">Bu hizmet için henüz atanmış veteriner hekim bulunmuyor.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var vs in Model.VeterinarianServices)
+        {
+            if (vs.Veterinarian is not null)
+            {
+                <div class="list-group-item">
+                    <div class="fw-semibold">@vs.Veterinarian.FullName</div>
+                    <div class="text-muted small">@vs.Veterinarian.Specialty</div>
+                </div>
+            }
+        }
+    </div>
+}

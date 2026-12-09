@@ -1,0 +1,62 @@
+@using VTS.Constants
+@model IEnumerable<VTS.Models.Clinic>
+@{
+    ViewData["Title"] = "Klinikler";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Veteriner Klinikleri</h1>
+        <p class="text-muted mb-0">Sistemde kayıtlı klinikler, çalışma saatleri ve iletişim bilgileri.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Klinik Ekle</a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı klinik bulunmamaktadır.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var clinic in Model)
+        {
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h2 class="h5 card-title mb-0">@clinic.Name</h2>
+                            <span class="badge text-bg-light border">
+                                @clinic.OpeningTime.ToString("HH:mm") - @clinic.ClosingTime.ToString("HH:mm")
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-2">@clinic.Address</p>
+                        <div class="small mb-3">
+                            <div><strong>Telefon:</strong> @clinic.Phone</div>
+                            <div><strong>Çalışma Günleri:</strong> @clinic.WorkingDays</div>
+                        </div>
+
+                        <div class="d-flex gap-2 mb-3">
+                            <span class="badge text-bg-secondary">@clinic.Services.Count Hizmet</span>
+                            <span class="badge text-bg-info">@clinic.Veterinarians.Count Veteriner</span>
+                        </div>
+
+                        <div class="mt-auto d-flex flex-wrap gap-2">
+                            <a asp-action="Details" asp-route-id="@clinic.Id" class="btn btn-outline-primary btn-sm">Detaylar</a>
+                            <a asp-controller="VetServices" asp-action="Index" asp-route-clinicId="@clinic.Id" class="btn btn-outline-secondary btn-sm">Hizmetleri Gör</a>
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@clinic.Id" class="btn btn-outline-warning btn-sm">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@clinic.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

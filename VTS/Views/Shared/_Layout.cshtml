@@ -28,15 +28,18 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Clinics" asp-action="Index">Klinikler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="VetServices" asp-action="Index">Hizmetler</a>
+                        </li>
                         @if (User.IsInRole(AppRoles.Admin))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
                             </li>
                         }
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-                        </li>
                     </ul>
 
                     <ul class="navbar-nav align-items-sm-center gap-2">

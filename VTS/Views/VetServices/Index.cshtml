@@ -1,0 +1,86 @@
+@using VTS.Constants
+@model IEnumerable<VTS.Models.VetService>
+@{
+    ViewData["Title"] = "Hizmetler";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Klinik Hizmetleri</h1>
+        <p class="text-muted mb-0">Muayene, aşı, cerrahi ve bakım hizmetleri ile süre ve ücret bilgileri.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" asp-route-clinicId="@selectedClinicId" class="btn btn-primary">Yeni Hizmet Ekle</a>
+    }
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-5 col-lg-4">
+        <label for="clinicId" class="form-label small text-muted mb-1">Kliniğe Göre Filtrele</label>
+        <select id="clinicId" name="clinicId" class="form-select" asp-items="ViewBag.Clinics">
+            <option value="">Tüm Klinikler</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+        @if (selectedClinicId.HasValue)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Seçilen kriterlere uygun hizmet bulunamadı.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle border">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet Adı</th>
+                    <th>Klinik</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.Name</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <div class="text-muted small">@item.Description</div>
+                            }
+                        </td>
+                        <td>@item.Clinic?.Name</td>
+                        <td>@item.DurationMinutes dk</td>
+                        <td class="fw-medium">@item.Price.ToString("N2") ₺</td>
+                        <td>
+                            <span class="badge @(item.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(item.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Detay</a>
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

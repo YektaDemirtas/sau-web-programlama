@@ -1,0 +1,43 @@
+@model VTS.Models.VetService
+@{
+    ViewData["Title"] = "Hizmet Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger mb-3">Hizmeti Sil</h1>
+                <p>
+                    <strong>@Model.Name</strong> hizmetini silmek istediğinizden emin misiniz?
+                </p>
+
+                <dl class="row small mb-3">
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Clinic?.Name</dd>
+                    <dt class="col-sm-4">Süre</dt>
+                    <dd class="col-sm-8">@Model.DurationMinutes dk</dd>
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8">@Model.Price.ToString("N2") ₺</dd>
+                    <dt class="col-sm-4">Randevu Sayısı</dt>
+                    <dd class="col-sm-8">@Model.Appointments.Count</dd>
+                </dl>
+
+                @if (Model.Appointments.Any())
+                {
+                    <div class="alert alert-warning small">
+                        Bu hizmete ait randevular bulunduğu için silinemez. Düzenle ekranından pasif duruma getirebilirsiniz.
+                    </div>
+                }
+
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

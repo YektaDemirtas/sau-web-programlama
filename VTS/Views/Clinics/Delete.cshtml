@@ -1,0 +1,43 @@
+@model VTS.Models.Clinic
+@{
+    ViewData["Title"] = "Klinik Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger mb-3">Kliniği Sil</h1>
+                <p>
+                    <strong>@Model.Name</strong> kliniğini silmek istediğinizden emin misiniz?
+                </p>
+
+                <dl class="row small mb-3">
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@Model.Address</dd>
+                    <dt class="col-sm-4">Telefon</dt>
+                    <dd class="col-sm-8">@Model.Phone</dd>
+                    <dt class="col-sm-4">Saatler</dt>
+                    <dd class="col-sm-8">@Model.OpeningTime.ToString("HH:mm") - @Model.ClosingTime.ToString("HH:mm")</dd>
+                    <dt class="col-sm-4">Bağlı Kayıtlar</dt>
+                    <dd class="col-sm-8">@Model.Services.Count hizmet, @Model.Veterinarians.Count veteriner</dd>
+                </dl>
+
+                @if (Model.Services.Any() || Model.Veterinarians.Any())
+                {
+                    <div class="alert alert-warning small">
+                        Bu kliniğe bağlı hizmet veya veteriner kayıtları bulunmaktadır. Silmeden önce bağlı kayıtları kaldırmanız gerekir.
+                    </div>
+                }
+
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
