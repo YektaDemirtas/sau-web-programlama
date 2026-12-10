@@ -99,10 +99,10 @@
             <div class="list-group">
                 @foreach (var vet in Model.Veterinarians)
                 {
-                    <div class="list-group-item">
+                    <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vet.Id" class="list-group-item list-group-item-action">
                         <div class="fw-semibold">@vet.FullName</div>
                         <div class="text-muted small">@vet.Specialty</div>
-                    </div>
+                    </a>
                 }
             </div>
         }

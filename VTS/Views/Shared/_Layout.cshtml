@@ -34,6 +34,15 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="VetServices" asp-action="Index">Hizmetler</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veterinerler</a>
+                        </li>
+                        @if (User.IsInRole(AppRoles.Veterinarian))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Veterinarians" asp-action="Availabilities">Müsaitlik Saatlerim</a>
+                            </li>
+                        }
                         @if (User.IsInRole(AppRoles.Admin))
                         {
                             <li class="nav-item">

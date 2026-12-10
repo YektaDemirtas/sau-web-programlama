@@ -57,10 +57,10 @@ else
         {
             if (vs.Veterinarian is not null)
             {
-                <div class="list-group-item">
+                <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vs.VeterinarianId" class="list-group-item list-group-item-action">
                     <div class="fw-semibold">@vs.Veterinarian.FullName</div>
                     <div class="text-muted small">@vs.Veterinarian.Specialty</div>
-                </div>
+                </a>
             }
         }
     </div>

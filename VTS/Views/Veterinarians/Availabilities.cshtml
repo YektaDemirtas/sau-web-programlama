@@ -1,0 +1,105 @@
+@using VTS.Helpers
+@model VTS.ViewModels.Veterinarians.AvailabilityManageViewModel
+@{
+    ViewData["Title"] = "Müsaitlik Saatleri - " + Model.VeterinarianName;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Müsaitlik Saatleri</h1>
+        <p class="text-muted mb-0">
+            <strong>@Model.VeterinarianName</strong> — @Model.ClinicName
+            (Klinik saatleri: @Model.ClinicOpeningTime.ToString("HH:mm") - @Model.ClinicClosingTime.ToString("HH:mm"))
+        </p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.VeterinarianId" class="btn btn-outline-secondary btn-sm">Hekim Detayına Dön</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                Tanımlı Haftalık Müsaitlikler (@Model.Availabilities.Count)
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.Availabilities.Any())
+                {
+                    <div class="p-3 text-muted small">Henüz müsaitlik kaydı eklenmemiş.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Gün</th>
+                                    <th>Başlangıç</th>
+                                    <th>Bitiş</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Availabilities)
+                                {
+                                    <tr>
+                                        <td class="fw-medium">@DayOfWeekHelper.ToTurkishName(item.DayOfWeek)</td>
+                                        <td>@item.StartTime.ToString("HH:mm")</td>
+                                        <td>@item.EndTime.ToString("HH:mm")</td>
+                                        <td class="text-end">
+                                            <form asp-action="DeleteAvailability" method="post" class="d-inline">
+                                                <input type="hidden" name="availabilityId" value="@item.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Yeni Müsaitlik Ekle</div>
+            <div class="card-body">
+                <form asp-action="AddAvailability" method="post" novalidate>
+                    <input type="hidden" asp-for="VeterinarianId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="DayOfWeek" class="form-label"></label>
+                        <select asp-for="DayOfWeek" class="form-select">
+                            @foreach (var day in DayOfWeekHelper.OrderedDays)
+                            {
+                                <option value="@((int)day)">@DayOfWeekHelper.ToTurkishName(day)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="DayOfWeek" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label asp-for="StartTime" class="form-label"></label>
+                            <input asp-for="StartTime" type="time" class="form-control" value="@Model.StartTime.ToString("HH:mm")" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="EndTime" class="form-label"></label>
+                            <input asp-for="EndTime" type="time" class="form-control" value="@Model.EndTime.ToString("HH:mm")" />
+                            <span asp-validation-for="EndTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Müsaitlik Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
