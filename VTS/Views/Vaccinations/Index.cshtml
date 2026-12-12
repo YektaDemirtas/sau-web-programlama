@@ -1,0 +1,153 @@
+@model IEnumerable<VTS.Models.VaccinationRecord>
+@{
+    ViewData["Title"] = "Aşı Takvimi";
+    var isAdminOrVet = (bool)(ViewBag.IsAdminOrVet ?? false);
+    int? selectedPetId = ViewBag.SelectedPetId;
+    string? selectedStatus = ViewBag.SelectedStatus;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int upcomingCount = ViewBag.UpcomingCount ?? 0;
+    int overdueCount = ViewBag.OverdueCount ?? 0;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Aşı Takvimi ve Kayıtları</h1>
+        <p class="text-muted mb-0">Geçmiş aşı uygulamaları ve yaklaşan doz tarihlerini takip edin.</p>
+    </div>
+    <a asp-action="Create" asp-route-petId="@selectedPetId" class="btn btn-primary">Yeni Aşı Kaydı Ekle</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-petId="@selectedPetId" class="text-decoration-none">
+            <div class="card shadow-sm @(string.IsNullOrEmpty(selectedStatus) ? "border-primary" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Toplam Aşı Kaydı</div>
+                    <div class="h3 fw-semibold mb-0 text-dark">@totalCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-petId="@selectedPetId" asp-route-status="upcoming" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus == "upcoming" ? "border-warning" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Yaklaşan Aşılar (30 Gün)</div>
+                    <div class="h3 fw-semibold mb-0 text-warning">@upcomingCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-petId="@selectedPetId" asp-route-status="overdue" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus == "overdue" ? "border-danger" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Gecikmiş Dozlar</div>
+                    <div class="h3 fw-semibold mb-0 text-danger">@overdueCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-4">
+        <label for="petId" class="form-label small text-muted mb-1">Evcil Hayvan</label>
+        <select id="petId" name="petId" class="form-select" asp-items="ViewBag.Pets">
+            <option value="">Tüm Hayvanlar</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label for="status" class="form-label small text-muted mb-1">Durum</label>
+        <select id="status" name="status" class="form-select">
+            <option value="" selected="@(string.IsNullOrEmpty(selectedStatus))">Tümü</option>
+            <option value="upcoming" selected="@(selectedStatus == "upcoming")">Yaklaşan (30 Gün)</option>
+            <option value="overdue" selected="@(selectedStatus == "overdue")">Gecikmiş</option>
+            <option value="scheduled" selected="@(selectedStatus == "scheduled")">Planlanan Tüm Dozlar</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+        @if (selectedPetId.HasValue || !string.IsNullOrEmpty(selectedStatus))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Seçilen kriterlere uygun aşı kaydı bulunamadı.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle border">
+            <thead class="table-light">
+                <tr>
+                    <th>Evcil Hayvan</th>
+                    @if (isAdminOrVet)
+                    {
+                        <th>Sahibi</th>
+                    }
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz</th>
+                    <th>Hekim</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var isOverdue = item.NextDueDate.HasValue && item.NextDueDate.Value < today;
+                    var isUpcoming = item.NextDueDate.HasValue && item.NextDueDate.Value >= today && item.NextDueDate.Value <= today.AddDays(30);
+
+                    <tr>
+                        <td>
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@item.PetId" class="text-decoration-none fw-semibold">
+                                @item.Pet?.Name
+                            </a>
+                            <div class="text-muted small">@item.Pet?.Species</div>
+                        </td>
+                        @if (isAdminOrVet)
+                        {
+                            <td class="small">@item.Pet?.Owner?.FullName</td>
+                        }
+                        <td class="fw-medium">@item.VaccineName</td>
+                        <td>@item.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (item.NextDueDate.HasValue)
+                            {
+                                <span>@item.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                if (isOverdue)
+                                {
+                                    <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                                }
+                                else if (isUpcoming)
+                                {
+                                    <span class="badge text-bg-warning ms-1">Yaklaşıyor</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-info ms-1">Planlandı</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-light border">Tek Doz</span>
+                            }
+                        </td>
+                        <td class="small">@(item.Veterinarian?.FullName ?? "-")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

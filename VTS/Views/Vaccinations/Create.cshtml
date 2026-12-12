@@ -1,0 +1,78 @@
+@model VTS.ViewModels.Vaccinations.VaccinationFormViewModel
+@{
+    ViewData["Title"] = "Yeni Aşı Kaydı Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Yeni Aşı Kaydı Ekle</h1>
+
+                <form asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PetId" class="form-label"></label>
+                        <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
+                            <option value="">-- Evcil Hayvan Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="PetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VaccineName" class="form-label"></label>
+                        <input asp-for="VaccineName" class="form-control" list="vaccineSuggestions" placeholder="Örn. Karma Aşı, Kuduz Aşısı" />
+                        <datalist id="vaccineSuggestions">
+                            <option value="Karma Aşı"></option>
+                            <option value="Kuduz Aşısı"></option>
+                            <option value="Lösemi Aşısı"></option>
+                            <option value="İç-Dış Parazit"></option>
+                            <option value="Bronşit Aşısı"></option>
+                        </datalist>
+                        <span asp-validation-for="VaccineName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="AdministeredDate" class="form-label"></label>
+                            <input asp-for="AdministeredDate" type="date" class="form-control"
+                                   value="@Model.AdministeredDate.ToString("yyyy-MM-dd")"
+                                   max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NextDueDate" class="form-label"></label>
+                            <input asp-for="NextDueDate" type="date" class="form-control"
+                                   value="@(Model.NextDueDate?.ToString("yyyy-MM-dd"))" />
+                            <span asp-validation-for="NextDueDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VeterinarianId" class="form-label"></label>
+                        <select asp-for="VeterinarianId" asp-items="Model.Veterinarians" class="form-select">
+                            <option value="">-- Belirtilmedi --</option>
+                        </select>
+                        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Aşı markası, doz notu veya gözlem..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

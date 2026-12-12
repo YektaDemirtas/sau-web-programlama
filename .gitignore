@@ -491,3 +491,6 @@ OdevDosyasi-*.docx
 .env
 .env.*
 appsettings.Local.json
+
+# Runtime uploaded user photos
+VTS/wwwroot/uploads/

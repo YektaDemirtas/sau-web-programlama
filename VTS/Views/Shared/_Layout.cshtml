@@ -37,6 +37,17 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veterinerler</a>
                         </li>
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">
+                                    @(User.IsInRole(AppRoles.Member) ? "Evcil Hayvanlarım" : "Evcil Hayvanlar")
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimi</a>
+                            </li>
+                        }
                         @if (User.IsInRole(AppRoles.Veterinarian))
                         {
                             <li class="nav-item">

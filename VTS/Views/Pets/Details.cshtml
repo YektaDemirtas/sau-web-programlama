@@ -1,0 +1,164 @@
+@using VTS.Models
+@model VTS.Models.Pet
+@{
+    ViewData["Title"] = Model.Name;
+    var canModify = (bool)(ViewBag.CanModify ?? false);
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    static string FormatAge(DateOnly birthDate)
+    {
+        var now = DateOnly.FromDateTime(DateTime.Today);
+        var totalMonths = (now.Year - birthDate.Year) * 12 + (now.Month - birthDate.Month);
+        if (now.Day < birthDate.Day) totalMonths--;
+        if (totalMonths < 1) return "1 aydan küçük";
+        var years = totalMonths / 12;
+        var months = totalMonths % 12;
+        if (years == 0) return $"{months} ay";
+        return months == 0 ? $"{years} yaş" : $"{years} yaş {months} ay";
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">@Model.Species — @Model.Breed</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (canModify)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Düzenle</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-4 align-items-center">
+            @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
+            {
+                <div class="col-md-4 col-lg-3">
+                    <img src="@Model.PhotoUrl" alt="@Model.Name" class="img-fluid rounded border w-100" style="max-height: 220px; object-fit: cover;" />
+                </div>
+            }
+            <div class="col">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Hayvan Sahibi</dt>
+                    <dd class="col-sm-8">@Model.Owner?.FullName <span class="text-muted small">(@Model.Owner?.Email)</span></dd>
+
+                    <dt class="col-sm-4">Tür / Irk</dt>
+                    <dd class="col-sm-8">@Model.Species / @Model.Breed</dd>
+
+                    <dt class="col-sm-4">Doğum Tarihi / Yaş</dt>
+                    <dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy") (@FormatAge(Model.BirthDate))</dd>
+
+                    <dt class="col-sm-4">Kilo</dt>
+                    <dd class="col-sm-8">@Model.WeightKg.ToString("N2") kg</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                    {
+                        <dt class="col-sm-4">Notlar</dt>
+                        <dd class="col-sm-8">@Model.Notes</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Aşı Geçmişi (@Model.Vaccinations.Count)</h2>
+            <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-primary">Yeni Aşı Ekle</a>
+        </div>
+        @if (!Model.Vaccinations.Any())
+        {
+            <div class="alert alert-light border">Bu evcil hayvan için henüz aşı kaydı bulunmuyor.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle border">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Aşı Adı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Sonraki Doz</th>
+                            <th>Hekim</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var vac in Model.Vaccinations)
+                        {
+                            var isUpcoming = vac.NextDueDate.HasValue && vac.NextDueDate.Value >= today && vac.NextDueDate.Value <= today.AddDays(30);
+                            var isOverdue = vac.NextDueDate.HasValue && vac.NextDueDate.Value < today;
+                            <tr>
+                                <td class="fw-medium">
+                                    <a asp-controller="Vaccinations" asp-action="Details" asp-route-id="@vac.Id" class="text-decoration-none">
+                                        @vac.VaccineName
+                                    </a>
+                                </td>
+                                <td>@vac.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @if (vac.NextDueDate.HasValue)
+                                    {
+                                        <span>@vac.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                        if (isOverdue)
+                                        {
+                                            <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                                        }
+                                        else if (isUpcoming)
+                                        {
+                                            <span class="badge text-bg-warning ms-1">Yaklaşıyor</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="small">@(vac.Veterinarian?.FullName ?? "-")</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@vac.Id" class="btn btn-outline-warning btn-sm">Düzenle</a>
+                                    <a asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@vac.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h5 mb-2">Randevu ve Muayene Geçmişi (@Model.Appointments.Count)</h2>
+        @if (!Model.Appointments.Any())
+        {
+            <div class="alert alert-light border">Henüz randevu kaydı bulunmuyor.</div>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var appt in Model.Appointments)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>@appt.VetService?.Name</strong>
+                            <span class="small text-muted">@appt.AppointmentDate.ToString("dd.MM.yyyy") @appt.StartTime.ToString("HH:mm")</span>
+                        </div>
+                        <div class="small text-muted">@appt.Veterinarian?.FullName</div>
+                        @if (!string.IsNullOrWhiteSpace(appt.ExaminationNotes))
+                        {
+                            <div class="small mt-1 border-top pt-1">
+                                <strong>Muayene Notu:</strong> @appt.ExaminationNotes
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

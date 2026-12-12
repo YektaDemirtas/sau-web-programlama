@@ -23,6 +23,14 @@
                 <a asp-controller="Admin" asp-action="Index" class="btn btn-dark">Admin Paneline Git</a>
             </div>
         }
+        else if (User.IsInRole(AppRoles.Member))
+        {
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Evcil Hayvanlarım</a>
+                <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-outline-primary">Aşı Takvimim</a>
+                <a asp-controller="Pets" asp-action="Create" class="btn btn-outline-secondary">Yeni Hayvan Ekle</a>
+            </div>
+        }
     </div>
 </div>
 

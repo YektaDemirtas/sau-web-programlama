@@ -1,0 +1,113 @@
+@using System.Security.Claims
+@using VTS.Constants
+@model IEnumerable<VTS.Models.Pet>
+@{
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var isAdminOrVet = (bool)(ViewBag.IsAdminOrVet ?? false);
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    ViewData["Title"] = isAdminOrVet ? "Evcil Hayvanlar" : "Evcil Hayvanlarım";
+    string? search = ViewBag.Search;
+
+    static string FormatAge(DateOnly birthDate)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var totalMonths = (today.Year - birthDate.Year) * 12 + (today.Month - birthDate.Month);
+        if (today.Day < birthDate.Day) totalMonths--;
+        if (totalMonths < 1) return "1 aydan küçük";
+        var years = totalMonths / 12;
+        var months = totalMonths % 12;
+        if (years == 0) return $"{months} ay";
+        return months == 0 ? $"{years} yaş" : $"{years} yaş {months} ay";
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">
+            @(isAdminOrVet
+                ? "Sistemde kayıtlı tüm evcil hayvanlar ve sağlık kayıtları."
+                : "Kayıtlı evcil hayvanlarınızı görüntüleyin, yeni kayıt ekleyin veya bilgilerini güncelleyin.")
+        </p>
+    </div>
+    @if (isAdmin || User.IsInRole(AppRoles.Member))
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Evcil Hayvan Ekle</a>
+    }
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-5 col-lg-4">
+        <label for="search" class="form-label small text-muted mb-1">Ara (Ad, tür, ırk@(isAdminOrVet ? ", sahip" : ""))</label>
+        <input id="search" name="search" value="@search" class="form-control" placeholder="Örn. Pamuk, Kedi..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Ara</button>
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        @(string.IsNullOrWhiteSpace(search)
+            ? "Henüz kayıtlı evcil hayvan bulunmuyor."
+            : "Arama kriterinize uygun evcil hayvan bulunamadı.")
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var pet in Model)
+        {
+            var canModify = isAdmin || pet.OwnerId == currentUserId;
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100">
+                    @if (!string.IsNullOrWhiteSpace(pet.PhotoUrl))
+                    {
+                        <img src="@pet.PhotoUrl" alt="@pet.Name" class="card-img-top" style="height: 200px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-light border-bottom d-flex align-items-center justify-content-center text-muted" style="height: 140px;">
+                            <div class="text-center">
+                                <div class="fs-2 fw-bold text-secondary">@pet.Name[..1].ToUpperInvariant()</div>
+                                <div class="small">@pet.Species</div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h2 class="h5 card-title mb-0">@pet.Name</h2>
+                            <span class="badge text-bg-light border">@pet.Species</span>
+                        </div>
+                        <div class="text-muted small mb-2">@pet.Breed</div>
+
+                        <div class="small mb-3">
+                            <div><strong>Yaş:</strong> @FormatAge(pet.BirthDate) <span class="text-muted">(@pet.BirthDate.ToString("dd.MM.yyyy"))</span></div>
+                            <div><strong>Kilo:</strong> @pet.WeightKg.ToString("N2") kg</div>
+                            <div><strong>Aşı Kaydı:</strong> @pet.Vaccinations.Count</div>
+                            @if (isAdminOrVet && pet.Owner is not null)
+                            {
+                                <div><strong>Sahibi:</strong> @pet.Owner.FullName</div>
+                            }
+                        </div>
+
+                        <div class="mt-auto d-flex flex-wrap gap-2">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-outline-primary btn-sm">Detay</a>
+                            @if (canModify)
+                            {
+                                <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-warning btn-sm">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

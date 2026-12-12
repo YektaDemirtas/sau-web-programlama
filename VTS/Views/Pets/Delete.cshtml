@@ -1,0 +1,43 @@
+@model VTS.Models.Pet
+@{
+    ViewData["Title"] = "Evcil Hayvan Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger mb-3">Evcil Hayvan Kaydını Sil</h1>
+                <p>
+                    <strong>@Model.Name</strong> (@Model.Species - @Model.Breed) kaydını silmek istediğinizden emin misiniz?
+                </p>
+
+                <dl class="row small mb-3">
+                    <dt class="col-sm-4">Sahibi</dt>
+                    <dd class="col-sm-8">@Model.Owner?.FullName</dd>
+                    <dt class="col-sm-4">Doğum Tarihi</dt>
+                    <dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-sm-4">Aşı Kaydı</dt>
+                    <dd class="col-sm-8">@Model.Vaccinations.Count (hayvanla birlikte silinir)</dd>
+                    <dt class="col-sm-4">Randevu Sayısı</dt>
+                    <dd class="col-sm-8">@Model.Appointments.Count</dd>
+                </dl>
+
+                @if (Model.Appointments.Any())
+                {
+                    <div class="alert alert-warning small">
+                        Bu evcil hayvana ait randevu kayıtları bulunduğu için silinemez.
+                    </div>
+                }
+
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
