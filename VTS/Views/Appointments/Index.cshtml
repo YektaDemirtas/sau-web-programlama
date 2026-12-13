@@ -1,0 +1,161 @@
+@using VTS.Constants
+@using VTS.Helpers
+@using VTS.Models
+@model IEnumerable<VTS.Models.Appointment>
+@{
+    var isAdmin = (bool)(ViewBag.IsAdmin ?? false);
+    var isVet = (bool)(ViewBag.IsVet ?? false);
+    ViewData["Title"] = isAdmin ? "Tüm Randevular" : "Randevularım";
+
+    AppointmentStatus? selectedStatus = ViewBag.SelectedStatus;
+    DateOnly? selectedDate = ViewBag.SelectedDate;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int pendingCount = ViewBag.PendingCount ?? 0;
+    int approvedCount = ViewBag.ApprovedCount ?? 0;
+    int completedCount = ViewBag.CompletedCount ?? 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">
+            @(isVet
+                ? "Size atanan randevu taleplerini onaylayın, reddedin veya muayene notu girin."
+                : isAdmin
+                    ? "Sistemdeki tüm randevuları görüntüleyin ve yönetin."
+                    : "Evcil hayvanlarınız için oluşturduğunuz randevuları ve muayene notlarını takip edin.")
+        </p>
+    </div>
+    @if (isAdmin || User.IsInRole(AppRoles.Member))
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Randevu Al</a>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus is null ? "border-primary" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Toplam</div>
+                    <div class="h3 fw-semibold mb-0 text-dark">@totalCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-status="@AppointmentStatus.Pending" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus == AppointmentStatus.Pending ? "border-warning" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Bekliyor</div>
+                    <div class="h3 fw-semibold mb-0 text-warning">@pendingCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-status="@AppointmentStatus.Approved" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus == AppointmentStatus.Approved ? "border-primary" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Onaylandı</div>
+                    <div class="h3 fw-semibold mb-0 text-primary">@approvedCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Index" asp-route-status="@AppointmentStatus.Completed" class="text-decoration-none">
+            <div class="card shadow-sm @(selectedStatus == AppointmentStatus.Completed ? "border-success" : "")">
+                <div class="card-body py-3">
+                    <div class="text-muted small">Tamamlandı</div>
+                    <div class="h3 fw-semibold mb-0 text-success">@completedCount</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-4 col-lg-3">
+        <label for="status" class="form-label small text-muted mb-1">Durum</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (AppointmentStatus st in Enum.GetValues<AppointmentStatus>())
+            {
+                <option value="@st" selected="@(selectedStatus == st)">@AppointmentStatusHelper.ToTurkishName(st)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4 col-lg-3">
+        <label for="date" class="form-label small text-muted mb-1">Tarih</label>
+        <input id="date" name="date" type="date" class="form-control" value="@(selectedDate?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+        @if (selectedStatus.HasValue || selectedDate.HasValue)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Seçilen kriterlere uygun randevu bulunamadı.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle border">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Evcil Hayvan</th>
+                    @if (isAdmin || isVet)
+                    {
+                        <th>Sahibi</th>
+                    }
+                    <th>Hizmet</th>
+                    <th>Veteriner</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">
+                            <div class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy")</div>
+                            <div class="text-muted small">
+                                @item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm") (@item.DurationMinutes dk)
+                            </div>
+                        </td>
+                        <td>
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@item.PetId" class="text-decoration-none fw-medium">
+                                @item.Pet?.Name
+                            </a>
+                            <div class="text-muted small">@item.Pet?.Species</div>
+                        </td>
+                        @if (isAdmin || isVet)
+                        {
+                            <td class="small">@item.Pet?.Owner?.FullName</td>
+                        }
+                        <td>@item.VetService?.Name</td>
+                        <td class="small">@item.Veterinarian?.FullName</td>
+                        <td class="text-nowrap">@item.Price.ToString("N2") ₺</td>
+                        <td>
+                            <span class="badge @AppointmentStatusHelper.ToBadgeClass(item.Status)">
+                                @AppointmentStatusHelper.ToTurkishName(item.Status)
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Detay / Yönet</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

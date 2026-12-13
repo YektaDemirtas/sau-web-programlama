@@ -120,4 +120,18 @@
             </div>
         </div>
     </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-warning">
+            <div class="card-body d-flex flex-column">
+                <h3 class="h5 card-title">Randevu Yönetimi</h3>
+                <p class="text-muted small">
+                    Bekleyen randevu taleplerini onaylayın, reddedin veya tüm randevu geçmişini inceleyin.
+                </p>
+                <div class="mt-auto d-flex flex-wrap gap-2">
+                    <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-primary btn-sm">Tüm Randevular</a>
+                    <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="btn btn-warning btn-sm">Bekleyenler (@Model.PendingAppointmentCount)</a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

@@ -1,3 +1,4 @@
+@using VTS.Helpers
 @using VTS.Models
 @model VTS.Models.Pet
 @{
@@ -134,7 +135,13 @@
     </div>
 
     <div class="col-lg-5">
-        <h2 class="h5 mb-2">Randevu ve Muayene Geçmişi (@Model.Appointments.Count)</h2>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Randevu ve Muayene Geçmişi (@Model.Appointments.Count)</h2>
+            @if (canModify)
+            {
+                <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+            }
+        </div>
         @if (!Model.Appointments.Any())
         {
             <div class="alert alert-light border">Henüz randevu kaydı bulunmuyor.</div>
@@ -144,19 +151,24 @@
             <div class="list-group">
                 @foreach (var appt in Model.Appointments)
                 {
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between">
+                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@appt.Id" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
                             <strong>@appt.VetService?.Name</strong>
-                            <span class="small text-muted">@appt.AppointmentDate.ToString("dd.MM.yyyy") @appt.StartTime.ToString("HH:mm")</span>
+                            <span class="badge @AppointmentStatusHelper.ToBadgeClass(appt.Status)">
+                                @AppointmentStatusHelper.ToTurkishName(appt.Status)
+                            </span>
                         </div>
-                        <div class="small text-muted">@appt.Veterinarian?.FullName</div>
+                        <div class="small text-muted">
+                            @appt.AppointmentDate.ToString("dd.MM.yyyy") @appt.StartTime.ToString("HH:mm") - @appt.EndTime.ToString("HH:mm")
+                            · @appt.Veterinarian?.FullName
+                        </div>
                         @if (!string.IsNullOrWhiteSpace(appt.ExaminationNotes))
                         {
-                            <div class="small mt-1 border-top pt-1">
+                            <div class="small mt-1 border-top pt-1 text-dark">
                                 <strong>Muayene Notu:</strong> @appt.ExaminationNotes
                             </div>
                         }
-                    </div>
+                    </a>
                 }
             </div>
         }

@@ -1,0 +1,153 @@
+@model VTS.ViewModels.Appointments.AppointmentFormViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Yeni Randevu Oluştur</h1>
+                <p class="text-muted small mb-4">
+                    Evcil hayvanınızı, hizmeti, tarihi ve uygun hekim/saati seçin. Randevu "Bekliyor" durumunda oluşturulur.
+                </p>
+
+                <form asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PetId" class="form-label"></label>
+                        <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
+                            <option value="">-- Evcil Hayvan Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="PetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VetServiceId" class="form-label"></label>
+                        <select asp-for="VetServiceId" asp-items="Model.Services" class="form-select" id="serviceSelect">
+                            <option value="">-- Hizmet Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="VetServiceId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="AppointmentDate" class="form-label"></label>
+                            <input asp-for="AppointmentDate" type="date" class="form-control" id="dateInput"
+                                   value="@Model.AppointmentDate.ToString("yyyy-MM-dd")"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="StartTime" class="form-label"></label>
+                            <input asp-for="StartTime" type="time" class="form-control" id="timeInput"
+                                   value="@Model.StartTime.ToString("HH:mm")" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VeterinarianId" class="form-label"></label>
+                        <select asp-for="VeterinarianId" asp-items="Model.Veterinarians" class="form-select" id="vetSelect">
+                            <option value="">-- Veteriner Hekim Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="OwnerNotes" class="form-label"></label>
+                        <textarea asp-for="OwnerNotes" class="form-control" rows="2" placeholder="Varsa şikayet veya ön bilgi..."></textarea>
+                        <span asp-validation-for="OwnerNotes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">Randevu Talebi Oluştur</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Uygun Hekim ve Boş Saatler</div>
+            <div class="card-body" id="slotsPanel">
+                <p class="text-muted small mb-0">
+                    Hizmet ve tarih seçtiğinizde o gün müsait olan veteriner hekimler ve boş randevu saatleri burada listelenir. Bir saate tıklayarak otomatik seçebilirsiniz.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const serviceSelect = document.getElementById('serviceSelect');
+            const dateInput = document.getElementById('dateInput');
+            const vetSelect = document.getElementById('vetSelect');
+            const timeInput = document.getElementById('timeInput');
+            const slotsPanel = document.getElementById('slotsPanel');
+
+            async function loadAvailableSlots() {
+                const serviceId = serviceSelect.value;
+                const date = dateInput.value;
+
+                if (!serviceId || !date) {
+                    slotsPanel.innerHTML = '<p class="text-muted small mb-0">Uygun saatleri görmek için hizmet ve tarih seçiniz.</p>';
+                    return;
+                }
+
+                slotsPanel.innerHTML = '<div class="text-muted small">Uygun saatler sorgulanıyor...</div>';
+
+                try {
+                    const response = await fetch(`/Appointments/AvailableSlots?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}`);
+                    const data = await response.json();
+
+                    if (!data.found || !data.veterinarians || data.veterinarians.length === 0) {
+                        slotsPanel.innerHTML = `<div class="alert alert-warning small mb-0">${data.message || 'Uygun saat bulunamadı.'}</div>`;
+                        return;
+                    }
+
+                    let html = `<div class="small text-muted mb-3"><strong>${data.serviceName}</strong> (${data.durationMinutes} dk — ${Number(data.price).toLocaleString('tr-TR')} ₺)</div>`;
+                    data.veterinarians.forEach(vet => {
+                        html += `<div class="mb-3 pb-2 border-bottom">
+                            <div class="fw-semibold small">${vet.veterinarianName}</div>
+                            <div class="text-muted small mb-2">${vet.specialty}</div>
+                            <div class="d-flex flex-wrap gap-1">`;
+                        vet.availableTimes.forEach(time => {
+                            html += `<button type="button" class="btn btn-outline-primary btn-sm slot-btn" data-vet-id="${vet.veterinarianId}" data-time="${time}">${time}</button>`;
+                        });
+                        html += `</div></div>`;
+                    });
+
+                    slotsPanel.innerHTML = html;
+
+                    slotsPanel.querySelectorAll('.slot-btn').forEach(btn => {
+                        btn.addEventListener('click', function () {
+                            vetSelect.value = this.dataset.vetId;
+                            timeInput.value = this.dataset.time;
+                            slotsPanel.querySelectorAll('.slot-btn').forEach(b => {
+                                b.classList.remove('btn-primary');
+                                b.classList.add('btn-outline-primary');
+                            });
+                            this.classList.remove('btn-outline-primary');
+                            this.classList.add('btn-primary');
+                        });
+                    });
+                } catch {
+                    slotsPanel.innerHTML = '<div class="alert alert-danger small mb-0">Uygun saatler yüklenirken bir hata oluştu.</div>';
+                }
+            }
+
+            serviceSelect.addEventListener('change', loadAvailableSlots);
+            dateInput.addEventListener('change', loadAvailableSlots);
+            if (serviceSelect.value && dateInput.value) {
+                loadAvailableSlots();
+            }
+        })();
+    </script>
+}

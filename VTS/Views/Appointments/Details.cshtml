@@ -1,0 +1,164 @@
+@using VTS.Helpers
+@using VTS.Models
+@model VTS.Models.Appointment
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var canApproveOrReject = (bool)(ViewBag.CanApproveOrReject ?? false);
+    var canEnterNotes = (bool)(ViewBag.CanEnterExaminationNotes ?? false);
+    var canCancel = (bool)(ViewBag.CanCancel ?? false);
+    var canEdit = (bool)(ViewBag.CanEdit ?? false);
+    var canDelete = (bool)(ViewBag.CanDelete ?? false);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            Randevu #@Model.Id
+            <span class="badge @AppointmentStatusHelper.ToBadgeClass(Model.Status) fs-6 align-middle ms-2">
+                @AppointmentStatusHelper.ToTurkishName(Model.Status)
+            </span>
+        </h1>
+        <p class="text-muted mb-0">
+            @Model.AppointmentDate.ToString("dd.MM.yyyy") (@DayOfWeekHelper.ToTurkishName(Model.AppointmentDate.DayOfWeek))
+            — @Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (canEdit)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Düzenle</a>
+        }
+        @if (canDelete)
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Randevu Detayları</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="fw-medium">
+                            @Model.Pet?.Name
+                        </a>
+                        <span class="text-muted small">(@Model.Pet?.Species - @Model.Pet?.Breed)</span>
+                    </dd>
+
+                    <dt class="col-sm-4">Hayvan Sahibi</dt>
+                    <dd class="col-sm-8">@Model.Pet?.Owner?.FullName <span class="text-muted small">(@Model.Pet?.Owner?.Email)</span></dd>
+
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.Clinic?.Name</dd>
+
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@Model.VeterinarianId">
+                            @Model.Veterinarian?.FullName
+                        </a>
+                    </dd>
+
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.VetService?.Name</dd>
+
+                    <dt class="col-sm-4">Süre / Ücret</dt>
+                    <dd class="col-sm-8">@Model.DurationMinutes dakika — <strong>@Model.Price.ToString("N2") ₺</strong></dd>
+
+                    <dt class="col-sm-4">Tarih / Saat</dt>
+                    <dd class="col-sm-8">@Model.AppointmentDate.ToString("dd.MM.yyyy") | @Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.OwnerNotes))
+                    {
+                        <dt class="col-sm-4">Hayvan Sahibi Notu</dt>
+                        <dd class="col-sm-8">@Model.OwnerNotes</dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <dt class="col-sm-4 text-danger">Red Nedeni</dt>
+                        <dd class="col-sm-8 text-danger">@Model.RejectionReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ExaminationNotes))
+        {
+            <div class="card border-success shadow-sm">
+                <div class="card-header bg-success-subtle fw-semibold text-success-emphasis">
+                    Muayene Notu
+                </div>
+                <div class="card-body">
+                    <p class="mb-0" style="white-space: pre-line;">@Model.ExaminationNotes</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        @if (canApproveOrReject)
+        {
+            <div class="card shadow-sm mb-3 border-warning">
+                <div class="card-header bg-warning-subtle fw-semibold">Randevu Onay / Red</div>
+                <div class="card-body">
+                    <form asp-action="Approve" method="post" class="mb-3">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-success w-100">Randevuyu Onayla</button>
+                    </form>
+
+                    <hr />
+                    <form asp-action="Reject" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="mb-2">
+                            <label for="rejectionReason" class="form-label small">Red Nedeni (Opsiyonel)</label>
+                            <textarea id="rejectionReason" name="rejectionReason" class="form-control form-control-sm" rows="2" placeholder="Örn. Acil operasyon nedeniyle saat değişikliği gerekiyor."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Randevuyu Reddet</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (canEnterNotes)
+        {
+            <div class="card shadow-sm mb-3 border-success">
+                <div class="card-header bg-white fw-semibold">
+                    @(Model.Status == AppointmentStatus.Completed ? "Muayene Notunu Güncelle" : "Muayene Notu Gir ve Tamamla")
+                </div>
+                <div class="card-body">
+                    <form asp-action="Complete" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="examinationNotes" class="form-label small">Muayene Bulguları / Tedavi Notu</label>
+                            <textarea id="examinationNotes" name="examinationNotes" class="form-control" rows="4" required placeholder="Genel sağlık durumu, uygulanan tedavi ve öneriler...">@Model.ExaminationNotes</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            @(Model.Status == AppointmentStatus.Completed ? "Notu Güncelle" : "Kaydet ve Tamamla")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (canCancel)
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="fw-semibold small mb-2">Randevu İptali</div>
+                    <p class="text-muted small mb-3">
+                        Randevuya gelemeyecekseniz iptal ederek bu saati diğer hastalar için boşa çıkarabilirsiniz.
+                    </p>
+                    <form asp-action="Cancel" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Randevuyu İptal Et</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
