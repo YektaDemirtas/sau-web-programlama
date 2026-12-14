@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using VTS.Constants;
 using VTS.Data;
@@ -32,5 +33,20 @@ public class AdminController : Controller
         };
 
         return View(model);
+    }
+
+    public async Task<IActionResult> Reports()
+    {
+        ViewBag.Clinics = new SelectList(
+            await _context.Clinics.OrderBy(c => c.Name).ToListAsync(),
+            "Id",
+            "Name");
+
+        ViewBag.Services = new SelectList(
+            await _context.VetServices.Where(s => s.IsActive).OrderBy(s => s.Name).ToListAsync(),
+            "Id",
+            "Name");
+
+        return View();
     }
 }

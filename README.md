@@ -155,8 +155,50 @@ erDiagram
     }
 ```
 
+## REST API Uçları
+
+Tüm REST API uçları EF Core entity'leri yerine DTO döndürür, LINQ ile filtreleme/gruplama yapar ve uygun HTTP durum kodlarını (`200`, `201`, `400`, `401`, `403`, `404`) kullanır.
+
+| Metot | Uç | Yetki | Açıklama |
+|---|---|---|---|
+| `GET` | `/api/veterinarians?clinicId=&serviceId=&specialty=` | Herkese açık | LINQ filtrelemeyle veteriner hekimleri, hizmetlerini ve müsaitliklerini listeler |
+| `GET` | `/api/veterinarians/{id}` | Herkese açık | Belirli bir veteriner hekimin detay DTO'sunu döner |
+| `GET` | `/api/veterinarians/available?serviceId=&date=` | Herkese açık | Belirli bir tarihte seçilen hizmet için uygun hekim ve boş saatleri döner |
+| `GET` | `/api/pets/{id}/vaccinations` | Giriş gerekli (`Üye` kendi hayvanı, `Veteriner`/`Admin` tümü) | Evcil hayvanın aşı geçmişi, yaklaşan ve gecikmiş aşılarını döner |
+| `GET` | `/api/appointments?status=&date=` | Giriş gerekli | Kullanıcının rolüne göre yetkili olduğu randevuları listeler |
+| `POST` | `/api/appointments` | `Üye` / `Admin` | Çakışma ve müsaitlik kontrolü ile `Bekliyor` durumunda randevu oluşturur (`201 Created`) |
+| `GET` | `/api/reports/service-revenue?from=&to=&clinicId=` | `Admin` | LINQ `GroupBy` ile hizmet türüne göre randevu sayısı ve ciro raporunu döner |
+
+### Örnek REST API İsteği ve Cevabı
+
+**İstek:**
+```http
+GET /api/veterinarians/available?serviceId=1&date=2026-12-15
+Accept: application/json
+```
+
+**Cevap (`200 OK`):**
+```json
+{
+  "serviceId": 1,
+  "serviceName": "Genel Muayene",
+  "durationMinutes": 30,
+  "price": 600.00,
+  "date": "2026-12-15",
+  "message": null,
+  "veterinarians": [
+    {
+      "veterinarianId": 1,
+      "veterinarianName": "Dr. Ayşe Yılmaz",
+      "specialty": "Küçük Hayvan, Cerrahi",
+      "clinicName": "Sakarya Pati Veteriner Kliniği",
+      "availableTimes": ["09:00", "09:30", "10:00", "10:30", "11:00"]
+    }
+  ]
+}
+```
+
 ## Rapor Bölümleri (Geliştirme Sürecinde Doldurulacaktır)
 
 - **Ekran Görüntüleri:** Arayüz ve paneller tamamlandığında eklenecektir.
-- **REST API Uçları ve Örnek İstek/Cevaplar:** API modülü geliştirildiğinde eklenecektir.
 - **MCP Araçları ve İstemci Test Ekran Görüntüleri:** MCP sunucusu entegre edildiğinde eklenecektir.

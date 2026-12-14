@@ -1,0 +1,211 @@
+@{
+    ViewData["Title"] = "Raporlar ve REST API";
+    var tomorrow = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Raporlar ve REST API Sorgulama</h1>
+        <p class="text-muted mb-0">
+            Bu sayfadaki veriler doğrudan <code>/api/reports/service-revenue</code> ve <code>/api/veterinarians/available</code> REST API uçlarından çekilir.
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Admin Paneline Dön</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Hizmet Türüne Göre Randevu ve Ciro Raporu</div>
+    <div class="card-body">
+        <form id="revenueFilterForm" class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+                <label for="fromDate" class="form-label small text-muted mb-1">Başlangıç Tarihi</label>
+                <input id="fromDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label for="toDate" class="form-label small text-muted mb-1">Bitiş Tarihi</label>
+                <input id="toDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label for="clinicFilter" class="form-label small text-muted mb-1">Klinik</label>
+                <select id="clinicFilter" class="form-select form-select-sm" asp-items="ViewBag.Clinics">
+                    <option value="">Tüm Klinikler</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm">Raporu Getir</button>
+                <button type="button" id="resetRevenueBtn" class="btn btn-outline-secondary btn-sm">Temizle</button>
+            </div>
+        </form>
+
+        <div id="revenueError" class="alert alert-danger py-2 small d-none"></div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted small">Toplam Randevu</div>
+                    <div class="h4 fw-semibold mb-0" id="sumAppointments">-</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted small">Gerçekleşen Ciro (Tamamlanan)</div>
+                    <div class="h4 fw-semibold text-success mb-0" id="sumRealized">-</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted small">Öngörülen Ciro (Onaylı + Tamamlanan)</div>
+                    <div class="h4 fw-semibold text-primary mb-0" id="sumProjected">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Klinik</th>
+                        <th>Toplam</th>
+                        <th>Bekliyor</th>
+                        <th>Onaylı</th>
+                        <th>Tamamlanan</th>
+                        <th class="text-end">Gerçekleşen Ciro</th>
+                        <th class="text-end">Öngörülen Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="revenueTableBody">
+                    <tr>
+                        <td colspan="8" class="text-center text-muted small py-3">Yükleniyor...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Uygun Hekim ve Saat Sorgulama (REST API)</div>
+    <div class="card-body">
+        <form id="availabilityForm" class="row g-2 align-items-end mb-3">
+            <div class="col-md-4">
+                <label for="apiServiceId" class="form-label small text-muted mb-1">Hizmet</label>
+                <select id="apiServiceId" class="form-select form-select-sm" asp-items="ViewBag.Services"></select>
+            </div>
+            <div class="col-md-3">
+                <label for="apiDate" class="form-label small text-muted mb-1">Tarih</label>
+                <input id="apiDate" type="date" class="form-control form-control-sm" value="@tomorrow" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Uygun Hekimleri Sorgula</button>
+            </div>
+        </form>
+        <div id="availabilityResult" class="small text-muted">
+            Hizmet ve tarih seçerek <code>GET /api/veterinarians/available</code> ucunu canlı test edebilirsiniz.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const revenueForm = document.getElementById('revenueFilterForm');
+            const resetBtn = document.getElementById('resetRevenueBtn');
+            const fromDate = document.getElementById('fromDate');
+            const toDate = document.getElementById('toDate');
+            const clinicFilter = document.getElementById('clinicFilter');
+            const revenueError = document.getElementById('revenueError');
+            const revenueBody = document.getElementById('revenueTableBody');
+
+            function formatMoney(value) {
+                return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+            }
+
+            async function loadRevenueReport() {
+                revenueError.classList.add('d-none');
+                const params = new URLSearchParams();
+                if (fromDate.value) params.set('from', fromDate.value);
+                if (toDate.value) params.set('to', toDate.value);
+                if (clinicFilter.value) params.set('clinicId', clinicFilter.value);
+
+                const url = '/api/reports/service-revenue' + (params.toString() ? '?' + params.toString() : '');
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    revenueError.textContent = data.message || 'Rapor yüklenirken hata oluştu.';
+                    revenueError.classList.remove('d-none');
+                    return;
+                }
+
+                document.getElementById('sumAppointments').textContent = data.totalAppointments;
+                document.getElementById('sumRealized').textContent = formatMoney(data.totalRealizedRevenue);
+                document.getElementById('sumProjected').textContent = formatMoney(data.totalProjectedRevenue);
+
+                if (!data.items || data.items.length === 0) {
+                    revenueBody.innerHTML = '<tr><td colspan="8" class="text-center text-muted small py-3">Seçilen kriterlerde randevu kaydı bulunamadı.</td></tr>';
+                    return;
+                }
+
+                revenueBody.innerHTML = data.items.map(item => `
+                    <tr>
+                        <td class="fw-medium">${item.serviceName}</td>
+                        <td class="small text-muted">${item.clinicName}</td>
+                        <td>${item.totalAppointments}</td>
+                        <td>${item.pendingCount}</td>
+                        <td>${item.approvedCount}</td>
+                        <td>${item.completedCount}</td>
+                        <td class="text-end fw-medium text-success">${formatMoney(item.realizedRevenue)}</td>
+                        <td class="text-end fw-medium text-primary">${formatMoney(item.projectedRevenue)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            revenueForm.addEventListener('submit', e => {
+                e.preventDefault();
+                loadRevenueReport();
+            });
+
+            resetBtn.addEventListener('click', () => {
+                fromDate.value = '';
+                toDate.value = '';
+                clinicFilter.value = '';
+                loadRevenueReport();
+            });
+
+            loadRevenueReport();
+
+            const availForm = document.getElementById('availabilityForm');
+            const availResult = document.getElementById('availabilityResult');
+
+            availForm.addEventListener('submit', async e => {
+                e.preventDefault();
+                const serviceId = document.getElementById('apiServiceId').value;
+                const date = document.getElementById('apiDate').value;
+                availResult.innerHTML = 'Sorgulanıyor...';
+
+                const res = await fetch(`/api/veterinarians/available?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}`);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    availResult.innerHTML = `<div class="alert alert-danger py-2 mb-0">${data.message || 'Sorgu başarısız.'}</div>`;
+                    return;
+                }
+
+                if (!data.veterinarians || data.veterinarians.length === 0) {
+                    availResult.innerHTML = `<div class="alert alert-warning py-2 mb-0">${data.message || 'Uygun hekim bulunamadı.'}</div>`;
+                    return;
+                }
+
+                availResult.innerHTML = data.veterinarians.map(v => `
+                    <div class="border rounded p-2 mb-2 bg-light">
+                        <div class="fw-semibold">${v.veterinarianName} <span class="text-muted fw-normal">(${v.specialty})</span></div>
+                        <div class="mt-1 d-flex flex-wrap gap-1">
+                            ${v.availableTimes.map(t => `<span class="badge text-bg-primary">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            });
+        })();
+    </script>
+}
