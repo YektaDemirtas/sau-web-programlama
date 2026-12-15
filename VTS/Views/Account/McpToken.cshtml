@@ -1,0 +1,115 @@
+@{
+    ViewData["Title"] = "MCP Erişim Anahtarı";
+    bool hasToken = ViewBag.HasToken ?? false;
+    string? generatedToken = ViewBag.GeneratedToken as string;
+    string mcpUrl = ViewBag.McpEndpointUrl as string ?? "http://localhost:5000/mcp";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="h3 mb-1">MCP Sunucusu Erişim Anahtarı</h1>
+                <p class="text-muted mb-0">
+                    Yapay zekâ asistanlarının (MCP Inspector, VS Code, Claude Desktop) yalnızca sizin verilerinize erişebilmesi için kişisel anahtarınızı yönetin.
+                </p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(generatedToken))
+        {
+            <div class="alert alert-warning border-warning shadow-sm">
+                <div class="fw-semibold mb-1">Yeni MCP Erişim Anahtarınız (yalnızca bir kez gösterilir):</div>
+                <div class="input-group input-group-sm my-2">
+                    <input type="text" id="generatedTokenInput" class="form-control font-monospace" value="@generatedToken" readonly />
+                    <button type="button" class="btn btn-outline-dark" onclick="navigator.clipboard.writeText(document.getElementById('generatedTokenInput').value)">Kopyala</button>
+                </div>
+                <div class="small">
+                    Bu anahtar veritabanında yalnızca SHA-256 özeti (hash) olarak saklanır. Kaybederseniz yeni bir anahtar oluşturabilirsiniz.
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="small text-muted">MCP Uç Noktası (Streamable HTTP)</div>
+                        <code class="fs-6">@mcpUrl</code>
+                    </div>
+                    <div>
+                        <span class="badge @(hasToken ? "text-bg-success" : "text-bg-secondary")">
+                            @(hasToken ? "Aktif Anahtar Var" : "Anahtar Oluşturulmadı")
+                        </span>
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-action="GenerateMcpToken" method="post">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            @(hasToken ? "Anahtarı Yenile" : "Yeni MCP Anahtarı Oluştur")
+                        </button>
+                    </form>
+
+                    @if (hasToken)
+                    {
+                        <form asp-action="RevokeMcpToken" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Anahtarı İptal Et</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Sunulan MCP Araçları</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Araç Adı</th>
+                            <th>Tür</th>
+                            <th>Açıklama</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>hizmetler_ve_hayvanlar</code></td>
+                            <td><span class="badge text-bg-light border">Okuma</span></td>
+                            <td class="small">Kendi evcil hayvanlarınızı ve aktif hizmetleri ID bilgileriyle listeler.</td>
+                        </tr>
+                        <tr>
+                            <td><code>uygun_saatler(hizmetId, tarih)</code></td>
+                            <td><span class="badge text-bg-light border">Okuma</span></td>
+                            <td class="small">Seçilen hizmet ve tarih için boş hekim ve saatleri listeler.</td>
+                        </tr>
+                        <tr>
+                            <td><code>asi_takvimi(hayvanAdi)</code></td>
+                            <td><span class="badge text-bg-light border">Okuma</span></td>
+                            <td class="small">Evcil hayvanınızın geçmiş, yaklaşan ve gecikmiş aşılarını döner.</td>
+                        </tr>
+                        <tr>
+                            <td><code>randevu_olustur(...)</code></td>
+                            <td><span class="badge text-bg-primary">Yazma</span></td>
+                            <td class="small">"Bekliyor" durumunda randevu oluşturur; çakışma varsa nedenini açıklar.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">MCP Inspector ile Test Etme</div>
+            <div class="card-body small">
+                <ol class="mb-2">
+                    <li>Terminalde <code>npx @@modelcontextprotocol/inspector</code> komutunu çalıştırın.</li>
+                    <li>Transport olarak <strong>Streamable HTTP</strong> seçin ve URL alanına <code>@mcpUrl</code> yazın.</li>
+                    <li><strong>Authentication / Custom Headers</strong> bölümüne aşağıdaki başlığı ekleyin:</li>
+                </ol>
+                <pre class="bg-light border rounded p-2 mb-0"><code>Authorization: Bearer @(generatedToken ?? "OLUSTURDUGUNUZ_ANAHTAR")</code></pre>
+            </div>
+        </div>
+    </div>
+</div>

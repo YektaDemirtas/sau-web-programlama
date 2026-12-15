@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VTS.Constants;
 using VTS.Models;
+using VTS.Services;
 using VTS.ViewModels.Account;
 
 namespace VTS.Controllers;
@@ -11,13 +12,16 @@ public class AccountController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IMcpTokenService _mcpTokenService;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        IMcpTokenService mcpTokenService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _mcpTokenService = mcpTokenService;
     }
 
     [HttpGet]
@@ -132,6 +136,55 @@ public class AccountController : Controller
     {
         await _signInManager.SignOutAsync();
         return RedirectToAction("Index", "Home");
+    }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> McpToken()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Challenge();
+        }
+
+        ViewBag.HasToken = await _mcpTokenService.HasTokenAsync(user);
+        ViewBag.GeneratedToken = TempData["GeneratedMcpToken"] as string;
+        ViewBag.McpEndpointUrl = $"{Request.Scheme}://{Request.Host}/mcp";
+        return View();
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GenerateMcpToken()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Challenge();
+        }
+
+        var token = await _mcpTokenService.GenerateTokenAsync(user);
+        TempData["GeneratedMcpToken"] = token;
+        TempData["SuccessMessage"] = "Yeni MCP erişim anahtarınız oluşturuldu. Güvenlik nedeniyle yalnızca bu ekranda bir kez gösterilir.";
+        return RedirectToAction(nameof(McpToken));
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevokeMcpToken()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Challenge();
+        }
+
+        await _mcpTokenService.RevokeTokenAsync(user);
+        TempData["SuccessMessage"] = "MCP erişim anahtarınız iptal edildi.";
+        return RedirectToAction(nameof(McpToken));
     }
 
     [HttpGet]

@@ -198,7 +198,32 @@ Accept: application/json
 }
 ```
 
-## Rapor Bölümleri (Geliştirme Sürecinde Doldurulacaktır)
+## Yapay Zekâ Entegrasyonu — MCP (Model Context Protocol) Sunucusu
 
-- **Ekran Görüntüleri:** Arayüz ve paneller tamamlandığında eklenecektir.
-- **MCP Araçları ve İstemci Test Ekran Görüntüleri:** MCP sunucusu entegre edildiğinde eklenecektir.
+Uygulama, resmî `ModelContextProtocol.AspNetCore` paketi kullanılarak `/mcp` adresinde Streamable HTTP tabanlı bir MCP sunucusu barındırır.
+
+- **Ortak Servis Katmanı:** Tüm MCP araçları, MVC sayfaları ve REST API ile aynı `IAppointmentService` ve `IVaccinationService` iş kurallarını kullanır.
+- **Yetkilendirme ve Veri İzolasyonu:** `/mcp` ucu `McpPolicy` ile korunur. Kullanıcılar giriş yaptıktan sonra **MCP** (`/Account/McpToken`) sayfasından kendilerine özel bir `Bearer` erişim anahtarı oluşturabilir (veritabanında yalnızca SHA-256 özeti saklanır). Yetkisiz istekler `401 Unauthorized` döner ve her araç yalnızca oturum sahibinin yetkili olduğu verileri döndürür.
+
+### Sunulan MCP Araçları
+
+| Araç Adı | İşlem Türü | Parametreler | Açıklama |
+|---|---|---|---|
+| `hizmetler_ve_hayvanlar` | Okuma | — | Oturum sahibinin evcil hayvanlarını ve aktif hizmetleri ID bilgileriyle listeler |
+| `uygun_saatler` | Okuma | `hizmetId`, `tarih` (`YYYY-AA-GG`) | Seçilen hizmet ve gün için boş hekimleri ve uygun saatleri döner |
+| `asi_takvimi` | Okuma | `hayvanAdi` | Kullanıcının ilgili evcil hayvanının geçmiş, yaklaşan ve gecikmiş aşılarını döner |
+| `randevu_olustur` | Yazma | `hayvanId`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `notlar?` | `Bekliyor` durumunda randevu oluşturur; çakışma veya müsaitlik sorunu varsa nedenini açıklar |
+
+### MCP Inspector ile Test Etme
+
+1. Uygulamayı başlatın (`dotnet run`) ve tarayıcıdan bir kullanıcı hesabıyla giriş yapıp `/Account/McpToken` sayfasından erişim anahtarı oluşturun.
+2. MCP Inspector'ı çalıştırın:
+   ```bash
+   npx @modelcontextprotocol/inspector
+   ```
+3. **Transport Type:** `Streamable HTTP`, **URL:** `http://localhost:<PORT>/mcp` seçin ve **Custom Headers** kısmına `Authorization: Bearer <OLUSTURULAN_ANAHTAR>` ekleyin.
+4. `Tools` sekmesinden `asi_takvimi`, `uygun_saatler` ve `randevu_olustur` araçlarını çağırabilirsiniz.
+
+## Rapor Bölümleri (Son Gün Tamamlanacaktır)
+
+- **Ekran Görüntüleri:** Uygulama arayüzü ve MCP Inspector test ekran görüntüleri son gün eklenecektir.
