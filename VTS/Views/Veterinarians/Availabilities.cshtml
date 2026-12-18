@@ -83,12 +83,12 @@
                     <div class="row">
                         <div class="col-6 mb-3">
                             <label asp-for="StartTime" class="form-label"></label>
-                            <input asp-for="StartTime" type="time" class="form-control" value="@Model.StartTime.ToString("HH:mm")" />
+                            <select asp-for="StartTime" asp-items="TimeOptionsHelper.Get24HourOptions(Model.StartTime, 30)" class="form-select"></select>
                             <span asp-validation-for="StartTime" class="text-danger small"></span>
                         </div>
                         <div class="col-6 mb-3">
                             <label asp-for="EndTime" class="form-label"></label>
-                            <input asp-for="EndTime" type="time" class="form-control" value="@Model.EndTime.ToString("HH:mm")" />
+                            <select asp-for="EndTime" asp-items="TimeOptionsHelper.Get24HourOptions(Model.EndTime, 30)" class="form-select"></select>
                             <span asp-validation-for="EndTime" class="text-danger small"></span>
                         </div>
                     </div>

@@ -16,11 +16,11 @@ public static class AppointmentStatusHelper
 
     public static string ToBadgeClass(AppointmentStatus status) => status switch
     {
-        AppointmentStatus.Pending => "text-bg-warning",
-        AppointmentStatus.Approved => "text-bg-primary",
-        AppointmentStatus.Rejected => "text-bg-danger",
-        AppointmentStatus.Completed => "text-bg-success",
-        AppointmentStatus.Cancelled => "text-bg-secondary",
+        AppointmentStatus.Pending => "vts-badge-pending",
+        AppointmentStatus.Approved => "vts-badge-approved",
+        AppointmentStatus.Rejected => "vts-badge-rejected",
+        AppointmentStatus.Completed => "vts-badge-completed",
+        AppointmentStatus.Cancelled => "vts-badge-cancelled",
         _ => "text-bg-light"
     };
 }

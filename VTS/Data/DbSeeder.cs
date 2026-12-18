@@ -38,10 +38,22 @@ public static class DbSeeder
             AppRoles.Admin);
 
         // 3. Örnek Klinik, Hizmetler, Veterinerler ve Demo Üye (Yalnızca klinik boşsa)
-        if (await context.Clinics.AnyAsync())
+        if (!await context.Clinics.AnyAsync())
         {
-            return;
+            await SeedInitialDomainDataAsync(context, userManager);
         }
+
+        // 4. Örnek Randevular (Yalnızca randevu tablosu boşsa — rapor ve muayene notu demosu için)
+        if (!await context.Appointments.AnyAsync())
+        {
+            await SeedSampleAppointmentsAsync(context);
+        }
+    }
+
+    private static async Task SeedInitialDomainDataAsync(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager)
+    {
 
         var clinic = new Clinic
         {
@@ -161,6 +173,7 @@ public static class DbSeeder
             Breed = "British Shorthair",
             BirthDate = new DateOnly(2024, 5, 14),
             WeightKg = 4.20m,
+            PhotoUrl = "/images/pamuk.jpg",
             Notes = "Sakin mizaçlı, rutin aşıları takip ediliyor."
         };
         context.Pets.Add(pet);
@@ -187,6 +200,67 @@ public static class DbSeeder
                 Notes = "Sorunsuz uygulandı."
             });
 
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedSampleAppointmentsAsync(ApplicationDbContext context)
+    {
+        var pet = await context.Pets.OrderBy(p => p.Id).FirstOrDefaultAsync();
+        var vet1 = await context.Veterinarians.OrderBy(v => v.Id).FirstOrDefaultAsync();
+        var vet2 = await context.Veterinarians.OrderBy(v => v.Id).Skip(1).FirstOrDefaultAsync();
+        var generalExam = await context.VetServices.FirstOrDefaultAsync(s => s.Name == "Genel Muayene");
+        var vaccineService = await context.VetServices.FirstOrDefaultAsync(s => s.Name == "Karma Aşı");
+
+        if (pet is null || vet1 is null || generalExam is null)
+        {
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var nextWeekday = today.AddDays(1);
+        while (nextWeekday.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            nextWeekday = nextWeekday.AddDays(1);
+        }
+
+        var appointments = new List<Appointment>
+        {
+            new()
+            {
+                PetId = pet.Id,
+                VeterinarianId = vet1.Id,
+                VetServiceId = generalExam.Id,
+                AppointmentDate = today.AddDays(-7),
+                StartTime = new TimeOnly(10, 0),
+                EndTime = new TimeOnly(10, 0).AddMinutes(generalExam.DurationMinutes),
+                DurationMinutes = generalExam.DurationMinutes,
+                Price = generalExam.Price,
+                Status = AppointmentStatus.Completed,
+                OwnerNotes = "Yıllık rutin sağlık kontrolü.",
+                ExaminationNotes = "Genel sağlık durumu iyi, ateş ve kilo normal aralıkta. Bir sonraki karma aşı tarihi takip edilmeli.",
+                CreatedAt = DateTime.UtcNow.AddDays(-10)
+            }
+        };
+
+        if (vet2 is not null && vaccineService is not null)
+        {
+            appointments.Add(new Appointment
+            {
+                PetId = pet.Id,
+                VeterinarianId = vet2.Id,
+                VetServiceId = vaccineService.Id,
+                AppointmentDate = nextWeekday,
+                StartTime = new TimeOnly(11, 0),
+                EndTime = new TimeOnly(11, 0).AddMinutes(vaccineService.DurationMinutes),
+                DurationMinutes = vaccineService.DurationMinutes,
+                Price = vaccineService.Price,
+                Status = AppointmentStatus.Pending,
+                OwnerNotes = "Yaklaşan karma aşı randevu talebi.",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        context.Appointments.AddRange(appointments);
         await context.SaveChangesAsync();
     }
 

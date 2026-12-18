@@ -3,52 +3,65 @@
 @using VTS.Models
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Veteriner Takip Sistemi (VTS)</title>
+    <title>@ViewData["Title"] - Sakarya Pati Veteriner</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VTS.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-xl navbar-light vts-navbar">
             <div class="container">
-                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">VTS</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg class="vts-brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.12" />
+                        <path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                    </svg>
+                    <span>VTS</span>
+                </a>
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar"
                         aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Clinics" asp-action="Index">Klinikler</a>
+                            <a class="nav-link @(currentController == "Clinics" ? "active" : "")" asp-controller="Clinics" asp-action="Index">Klinikler</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="VetServices" asp-action="Index">Hizmetler</a>
+                            <a class="nav-link @(currentController == "VetServices" ? "active" : "")" asp-controller="VetServices" asp-action="Index">Hizmetler</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veterinerler</a>
+                            <a class="nav-link @(currentController == "Veterinarians" && currentAction != "Availabilities" ? "active" : "")" asp-controller="Veterinarians" asp-action="Index">Veterinerler</a>
                         </li>
                         @if (SignInManager.IsSignedIn(User))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">
-                                    @(User.IsInRole(AppRoles.Member) ? "Evcil Hayvanlarım" : "Evcil Hayvanlar")
+                                <a class="nav-link @(currentController == "Pets" ? "active" : "")" asp-controller="Pets" asp-action="Index">
+                                    @(User.IsInRole(AppRoles.Member) ? "Hayvanlarım" : "Hayvanlar")
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimi</a>
+                                <a class="nav-link @(currentController == "Vaccinations" ? "active" : "")" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimi</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">
+                                <a class="nav-link @(currentController == "Appointments" ? "active" : "")" asp-controller="Appointments" asp-action="Index">
                                     @(User.IsInRole(AppRoles.Admin) ? "Randevular" : "Randevularım")
                                 </a>
                             </li>
@@ -56,21 +69,21 @@
                         @if (User.IsInRole(AppRoles.Veterinarian))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Veterinarians" asp-action="Availabilities">Müsaitlik Saatlerim</a>
+                                <a class="nav-link @(currentController == "Veterinarians" && currentAction == "Availabilities" ? "active" : "")" asp-controller="Veterinarians" asp-action="Availabilities">Çalışma Saatlerim</a>
                             </li>
                         }
                         @if (User.IsInRole(AppRoles.Admin))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
+                                <a class="nav-link @(currentController == "Admin" && currentAction == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index">Yönetim</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Reports">Raporlar</a>
+                                <a class="nav-link @(currentController == "Admin" && currentAction == "Reports" ? "active" : "")" asp-controller="Admin" asp-action="Reports">Raporlar</a>
                             </li>
                         }
                     </ul>
 
-                    <ul class="navbar-nav align-items-sm-center gap-2">
+                    <ul class="navbar-nav align-items-xl-center gap-2">
                         @if (SignInManager.IsSignedIn(User))
                         {
                             var currentUser = await UserManager.GetUserAsync(User);
@@ -83,26 +96,25 @@
                                     ? "Veteriner"
                                     : "Üye";
 
-                            <li class="nav-item d-flex align-items-center gap-2">
-                                <span class="badge text-bg-secondary">@roleLabel</span>
-                                <span class="navbar-text text-dark small">@displayName</span>
+                            <li class="nav-item">
+                                <span class="text-muted small">@displayName · <strong>@roleLabel</strong></span>
                             </li>
                             <li class="nav-item">
                                 <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="McpToken">MCP</a>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış Yap</button>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                                <a class="btn btn-outline-secondary btn-sm px-3" asp-controller="Account" asp-action="Login">Giriş Yap</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                                <a class="btn btn-primary btn-sm px-3" asp-controller="Account" asp-action="Register">Üye Ol</a>
                             </li>
                         }
                     </ul>
@@ -110,31 +122,34 @@
             </div>
         </nav>
     </header>
-    <div class="container">
+
+    <div class="container mt-4">
         @if (TempData["SuccessMessage"] is string successMessage)
         {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <div class="alert alert-success alert-dismissible fade show py-2 rounded-3" role="alert">
                 @successMessage
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
             </div>
         }
         @if (TempData["ErrorMessage"] is string errorMessage)
         {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div class="alert alert-danger alert-dismissible fade show py-2 rounded-3" role="alert">
                 @errorMessage
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
             </div>
         }
-        <main role="main" class="pb-3">
+        <main role="main" class="pb-5">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Veteriner Takip Sistemi (VTS) - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+    <footer class="footer text-muted py-3">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 Sakarya Pati Veteriner Kliniği · VTS</span>
+            <a asp-controller="Home" asp-action="Privacy" class="text-muted text-decoration-none">Gizlilik Politikası</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

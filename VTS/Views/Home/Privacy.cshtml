@@ -1,6 +1,17 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik Politikası";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h3 mb-3">Gizlilik Politikası</h1>
+        <p class="text-muted">
+            Veteriner Takip Sistemi (VTS), Sakarya Üniversitesi Bilgisayar Mühendisliği Web Programlama dersi kapsamında geliştirilen bir randevu ve hasta takip uygulamasıdır.
+        </p>
+        <ul class="small text-muted mb-0">
+            <li class="mb-1">Kullanıcı parolaları ASP.NET Core Identity tarafından güvenli biçimde özetlenerek (hash) saklanır.</li>
+            <li class="mb-1">Her hayvan sahibi yalnızca kendi evcil hayvanlarına, aşı kayıtlarına ve randevularına erişebilir.</li>
+            <li>MCP erişim anahtarları veritabanında yalnızca SHA-256 özeti olarak tutulur ve istenildiğinde iptal edilebilir.</li>
+        </ul>
+    </div>
+</div>

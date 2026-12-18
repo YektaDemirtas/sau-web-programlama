@@ -1,3 +1,4 @@
+@using VTS.Helpers
 @model VTS.Models.Clinic
 @{
     ViewData["Title"] = "Klinik Düzenle";
@@ -41,12 +42,12 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="OpeningTime" class="form-label"></label>
-                            <input asp-for="OpeningTime" type="time" class="form-control" value="@Model.OpeningTime.ToString("HH:mm")" />
+                            <select asp-for="OpeningTime" asp-items="TimeOptionsHelper.Get24HourOptions(Model.OpeningTime, 30)" class="form-select"></select>
                             <span asp-validation-for="OpeningTime" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="ClosingTime" class="form-label"></label>
-                            <input asp-for="ClosingTime" type="time" class="form-control" value="@Model.ClosingTime.ToString("HH:mm")" />
+                            <select asp-for="ClosingTime" asp-items="TimeOptionsHelper.Get24HourOptions(Model.ClosingTime, 30)" class="form-select"></select>
                             <span asp-validation-for="ClosingTime" class="text-danger small"></span>
                         </div>
                     </div>

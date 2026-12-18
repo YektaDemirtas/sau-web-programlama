@@ -101,14 +101,21 @@
         </div>
 
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">MCP Inspector ile Test Etme</div>
+            <div class="card-header bg-white fw-semibold">MCP Inspector ile Hızlı Test (Tek Komut)</div>
             <div class="card-body small">
-                <ol class="mb-2">
-                    <li>Terminalde <code>npx @@modelcontextprotocol/inspector</code> komutunu çalıştırın.</li>
-                    <li>Transport olarak <strong>Streamable HTTP</strong> seçin ve URL alanına <code>@mcpUrl</code> yazın.</li>
-                    <li><strong>Authentication / Custom Headers</strong> bölümüne aşağıdaki başlığı ekleyin:</li>
+                <p class="mb-2">
+                    Önce yukarıdan bir erişim anahtarı oluşturun, ardından yeni bir terminal sekmesinde şu komutu çalıştırın:
+                </p>
+                <div class="input-group input-group-sm mb-3">
+                    <input type="text" id="inspectorCmdInput" class="form-control font-monospace" readonly
+                           value='npx @@modelcontextprotocol/inspector --transport http --server-url @mcpUrl --header "Authorization: Bearer @(generatedToken ?? "OLUSTURDUGUNUZ_ANAHTAR")"' />
+                    <button type="button" class="btn btn-outline-dark" onclick="navigator.clipboard.writeText(document.getElementById('inspectorCmdInput').value)">Kopyala</button>
+                </div>
+                <ol class="mb-0">
+                    <li>Açılan MCP Inspector sayfasında üstten <strong>Tools</strong> sekmesine geçin.</li>
+                    <li>Sol listeden bir araç seçin (ör. <code>asi_takvimi</code> → <code>hayvanAdi</code>: <code>Pamuk</code>).</li>
+                    <li><strong>Execute Tool</strong> butonuna tıklayarak VTS uygulamasından canlı JSON cevabını görün.</li>
                 </ol>
-                <pre class="bg-light border rounded p-2 mb-0"><code>Authorization: Bearer @(generatedToken ?? "OLUSTURDUGUNUZ_ANAHTAR")</code></pre>
             </div>
         </div>
     </div>

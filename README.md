@@ -9,15 +9,18 @@
 
 ## Proje Hakkında
 
-**Veteriner Takip Sistemi (VTS)**, ASP.NET Core MVC (.NET 10 LTS) kullanılarak geliştirilen bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
+**Veteriner Takip Sistemi (VTS)**, ASP.NET Core MVC (**.NET 10 LTS**) ve **PostgreSQL** kullanılarak geliştirilmiş bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
 
 Sistem kapsamında:
-- Veteriner kliniklerinin çalışma saatleri, sunduğu hizmetler (muayene, aşı, kısırlaştırma, diş temizliği, bakım vb.), hizmet süreleri ve ücretleri yönetilir.
-- Veteriner hekimlerin uzmanlık alanları, verebildiği hizmetler ve müsaitlik saatleri tanımlanır.
-- Hayvan sahipleri sisteme üye olarak birden fazla evcil hayvan kaydedebilir; aşı takvimlerini ve geçmiş muayene notlarını takip edebilir.
-- Çakışma kontrolü (hizmet süresi dâhil) ve onay mekanizması (`Bekliyor` / `Onaylandı` / `Reddedildi`) içeren randevu sistemi sunulur.
-- LINQ tabanlı filtreleme ve DTO döndüren **REST API** uçları ile veritabanı raporlaması yapılır.
-- **Model Context Protocol (MCP)** sunucusu aracılığıyla yapay zekâ asistanlarının (Claude Desktop, VS Code, MCP Inspector vb.) uygun randevu saatlerini sorgulayabilmesi, aşı takvimine erişebilmesi ve randevu oluşturabilmesi sağlanır.
+- **Klinik ve Hizmet Yönetimi:** Veteriner kliniklerinin çalışma saatleri, iletişim bilgileri ve sunduğu hizmetler (muayene, aşı, kısırlaştırma, diş temizliği, tıraş/bakım vb.) süre ve ücretleriyle yönetilir.
+- **Veteriner Hekim Yönetimi:** Hekimlerin uzmanlık alanları, verebildiği hizmetler (N–N eşleştirme) ve haftalık müsaitlik aralıkları tanımlanır.
+- **Hayvan Sahibi, Evcil Hayvan ve Aşı Takibi:** Hayvan sahipleri sisteme üye olup birden fazla evcil hayvan (tür, ırk, doğum tarihi, kilo, opsiyonel fotoğraf) kaydedebilir; geçmiş ve yaklaşan aşı takvimleri ile tamamlanan randevulara ait muayene notlarını takip edebilir.
+- **Çakışma Kontrollü Randevu Sistemi:** Hayvan sahipleri hizmet ve tarih seçtiğinde o gün müsait olan hekim ve boş saatleri görür. Randevular `Bekliyor` durumunda oluşturulur; hizmet süresi dâhil hekim/hayvan çakışması ve müsaitlik penceresi sunucu tarafında doğrulanır. `Admin` veya ilgili `Veteriner` randevuyu onaylar/reddeder ve tamamlandığında muayene notu girer.
+- **Rol ve Sahiplik Yetkilendirmesi:** `Admin`, `Veteriner` ve `Uye` olmak üzere 3 rol bulunur. Bir üye adres çubuğunda ID değiştirerek başka bir üyenin evcil hayvanını, aşı kaydını veya randevusunu görüntüleyemez/değiştiremez (`Forbid` / `403`).
+- **REST API ve LINQ Raporlama:** Entity yerine yalnızca DTO döndüren, LINQ filtreleme ve `GroupBy` ciro raporlaması içeren REST API uçları sunulur.
+- **MCP (Model Context Protocol) Sunucusu:** `ModelContextProtocol.AspNetCore` ile `/mcp` adresinde yetkilendirmeli bir MCP sunucusu barındırılır. MVC sayfaları, REST API ve MCP araçları aynı servis katmanını (`IAppointmentService`, `IVaccinationService`) kullanır.
+
+---
 
 ## Kullanılan Teknolojiler
 
@@ -25,48 +28,23 @@ Sistem kapsamında:
 |---|---|
 | Framework | ASP.NET Core MVC (.NET 10 LTS) |
 | Dil | C# |
-| Veritabanı | PostgreSQL |
-| ORM | Entity Framework Core (Code First, Migration) + `Npgsql` + LINQ |
-| Kimlik Doğrulama & Yetkilendirme | ASP.NET Core Identity (`Admin`, `Veteriner`, `Üye`) |
-| Yapay Zekâ Entegrasyonu | `ModelContextProtocol.AspNetCore` (MCP C# SDK) |
-| Ön Yüz (Front-End) | Bootstrap 5, HTML5, CSS3, JavaScript, jQuery |
+| Veritabanı | PostgreSQL 17 |
+| ORM | Entity Framework Core 10 (Code First, Migration) + `Npgsql` + LINQ |
+| Kimlik Doğrulama & Yetkilendirme | ASP.NET Core Identity (`Admin`, `Veteriner`, `Uye`) + Kişisel MCP Bearer Token |
+| Yapay Zekâ Entegrasyonu | `ModelContextProtocol.AspNetCore` (v2.4.1 — Streamable HTTP) |
+| Ön Yüz (Front-End) | Bootstrap 5, HTML5, CSS3, JavaScript, jQuery + Unobtrusive Validation |
 
-## Geliştirme Ortamı Kurulumu
+---
 
-### Gereksinimler
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [PostgreSQL 17+](https://www.postgresql.org/)
-- `dotnet-ef` aracı (`dotnet tool install --global dotnet-ef --version 10.*`)
+## Roller ve Varsayılan Test Hesapları (Seed Data)
 
-### Yerel Çalıştırma
+Uygulama ilk kez çalıştırıldığında `DbSeeder` tarafından 3 rol, örnek klinik/hizmet/hekim/müsaitlik/evcil hayvan/aşı/randevu kayıtları ve aşağıdaki test hesapları otomatik oluşturulur:
 
-1. Depoyu klonlayın:
-   ```bash
-   git clone https://github.com/YektaDemirtas/sau-web-programlama.git
-   cd sau-web-programlama
-   ```
-
-2. PostgreSQL üzerinde `vts_db` veritabanını oluşturun:
-   ```bash
-   createdb vts_db
-   ```
-
-3. Bağlantı dizesini repoya yazmadan **User Secrets** ile tanımlayın:
-   ```bash
-   cd VTS
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vts_db;Username=<KULLANICI>;Password=<PAROLA>"
-   ```
-
-4. Veritabanı tablolarını oluşturun:
-   ```bash
-   dotnet ef database update
-   ```
-
-5. Uygulamayı derleyin ve çalıştırın:
-   ```bash
-   dotnet build
-   dotnet run
-   ```
+| Rol | E-posta | Şifre | Yetki Özeti |
+|---|---|---|---|
+| **Admin** | `b251210387@sakarya.edu.tr` | `sau` | Tüm klinik, hizmet, veteriner, hayvan, aşı, randevu ve ciro raporları yönetimi |
+| **Veteriner** | `vet.ayse@vts.local` / `vet.mehmet@vts.local` | `Vet123!` | Kendi müsaitlik saatleri, kendisine ait randevuları onay/red ve muayene notu girişi, hasta/aşı takibi |
+| **Üye (Hayvan Sahibi)** | `uye@vts.local` | `Uye123!` | Yalnızca kendi evcil hayvanları (`Pamuk`), aşı kayıtları ve randevuları |
 
 ---
 
@@ -155,6 +133,27 @@ erDiagram
     }
 ```
 
+---
+
+## Uygulama Ekran Görüntüleri
+
+### Ana Sayfa
+![VTS Ana Sayfa](docs/screenshots/01-home.png)
+
+### Admin Paneli
+![VTS Admin Paneli](docs/screenshots/02-admin-dashboard.png)
+
+### Evcil Hayvan Detay, Aşı Geçmişi ve Randevu Özeti (`Pamuk`)
+![Evcil Hayvan Detay Sayfası](docs/screenshots/03-pets-details.png)
+
+### Çakışma Kontrollü Randevu Alma (Canlı Boş Saat Seçicisi)
+![Randevu Alma ve Boş Saatler](docs/screenshots/04-appointment-create.png)
+
+### Admin Raporlar ve REST API Ciro Raporu
+![Admin Raporlar ve REST API](docs/screenshots/05-admin-reports-api.png)
+
+---
+
 ## REST API Uçları
 
 Tüm REST API uçları EF Core entity'leri yerine DTO döndürür, LINQ ile filtreleme/gruplama yapar ve uygun HTTP durum kodlarını (`200`, `201`, `400`, `401`, `403`, `404`) kullanır.
@@ -173,7 +172,7 @@ Tüm REST API uçları EF Core entity'leri yerine DTO döndürür, LINQ ile filt
 
 **İstek:**
 ```http
-GET /api/veterinarians/available?serviceId=1&date=2026-12-15
+GET /api/veterinarians/available?serviceId=1&date=2026-12-18
 Accept: application/json
 ```
 
@@ -184,7 +183,7 @@ Accept: application/json
   "serviceName": "Genel Muayene",
   "durationMinutes": 30,
   "price": 600.00,
-  "date": "2026-12-15",
+  "date": "2026-12-18",
   "message": null,
   "veterinarians": [
     {
@@ -197,6 +196,8 @@ Accept: application/json
   ]
 }
 ```
+
+---
 
 ## Yapay Zekâ Entegrasyonu — MCP (Model Context Protocol) Sunucusu
 
@@ -214,16 +215,54 @@ Uygulama, resmî `ModelContextProtocol.AspNetCore` paketi kullanılarak `/mcp` a
 | `asi_takvimi` | Okuma | `hayvanAdi` | Kullanıcının ilgili evcil hayvanının geçmiş, yaklaşan ve gecikmiş aşılarını döner |
 | `randevu_olustur` | Yazma | `hayvanId`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `notlar?` | `Bekliyor` durumunda randevu oluşturur; çakışma veya müsaitlik sorunu varsa nedenini açıklar |
 
-### MCP Inspector ile Test Etme
+### MCP Inspector Canlı Test Ekran Görüntüsü (`asi_takvimi("Pamuk")`)
 
-1. Uygulamayı başlatın (`dotnet run`) ve tarayıcıdan bir kullanıcı hesabıyla giriş yapıp `/Account/McpToken` sayfasından erişim anahtarı oluşturun.
-2. MCP Inspector'ı çalıştırın:
+![MCP Inspector VTS-McpServer Testi](docs/screenshots/06-mcp-inspector.png)
+
+### MCP Inspector ile Çalıştırma Adımları
+
+1. Uygulamayı başlatın (`dotnet run`) ve tarayıcıdan bir kullanıcı hesabıyla giriş yapıp `/Account/McpToken` sayfasından kişisel erişim anahtarı oluşturun.
+2. Yeni bir terminalde MCP Inspector'ı doğrudan VTS sunucusuna bağlı olarak başlatın:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:5096/mcp --header "Authorization: Bearer <OLUSTURULAN_ANAHTAR>"
    ```
-3. **Transport Type:** `Streamable HTTP`, **URL:** `http://localhost:<PORT>/mcp` seçin ve **Custom Headers** kısmına `Authorization: Bearer <OLUSTURULAN_ANAHTAR>` ekleyin.
-4. `Tools` sekmesinden `asi_takvimi`, `uygun_saatler` ve `randevu_olustur` araçlarını çağırabilirsiniz.
+3. Açılan arayüzde **Tools** sekmesinden `hizmetler_ve_hayvanlar`, `asi_takvimi`, `uygun_saatler` ve `randevu_olustur` araçlarını seçip **Execute Tool** ile çalıştırabilirsiniz.
 
-## Rapor Bölümleri (Son Gün Tamamlanacaktır)
+---
 
-- **Ekran Görüntüleri:** Uygulama arayüzü ve MCP Inspector test ekran görüntüleri son gün eklenecektir.
+## Geliştirme Ortamı Kurulumu
+
+### Gereksinimler
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [PostgreSQL 17+](https://www.postgresql.org/)
+- `dotnet-ef` aracı (`dotnet tool install --global dotnet-ef --version 10.*`)
+
+### Yerel Çalıştırma
+
+1. Depoyu klonlayın:
+   ```bash
+   git clone https://github.com/YektaDemirtas/sau-web-programlama.git
+   cd sau-web-programlama
+   ```
+
+2. PostgreSQL üzerinde `vts_db` veritabanını oluşturun:
+   ```bash
+   createdb vts_db
+   ```
+
+3. Bağlantı dizesini repoya yazmadan **User Secrets** ile tanımlayın:
+   ```bash
+   cd VTS
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vts_db;Username=<KULLANICI>;Password=<PAROLA>"
+   ```
+
+4. Veritabanı tablolarını oluşturun:
+   ```bash
+   dotnet ef database update
+   ```
+
+5. Uygulamayı derleyin ve çalıştırın:
+   ```bash
+   dotnet build
+   dotnet run
+   ```

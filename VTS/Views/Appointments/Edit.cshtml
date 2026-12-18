@@ -1,3 +1,4 @@
+@using VTS.Helpers
 @model VTS.ViewModels.Appointments.AppointmentFormViewModel
 @{
     ViewData["Title"] = "Randevu Düzenle";
@@ -35,8 +36,7 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="StartTime" class="form-label"></label>
-                            <input asp-for="StartTime" type="time" class="form-control" id="timeInput"
-                                   value="@Model.StartTime.ToString("HH:mm")" />
+                            <select asp-for="StartTime" asp-items="TimeOptionsHelper.Get24HourOptions(Model.StartTime, 15)" class="form-select" id="timeInput"></select>
                             <span asp-validation-for="StartTime" class="text-danger small"></span>
                         </div>
                     </div>
